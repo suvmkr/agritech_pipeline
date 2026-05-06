@@ -1,0 +1,4 @@
+field_id,field_name,location,crop_type
+F1,North Field,Zone A,Wheat
+F2,South Field,Zone B,Rice
+F3,East Field,Zone C,Corn

@@ -1,0 +1,67 @@
+# .github/workflows/ci.yml
+# CI/CD Pipeline for AgriTech Data Pipeline
+# Triggers on every push and pull_request to main branch
+
+name: AgriTech Pipeline CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-test:
+    name: Lint & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout repository
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      # 2. Set up Python
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.10"
+
+      # 3. Cache pip dependencies
+      - name: Cache pip
+        uses: actions/cache@v3
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      # 4. Install Java (required for PySpark)
+      - name: Set up Java 11
+        uses: actions/setup-java@v3
+        with:
+          distribution: "temurin"
+          java-version: "11"
+
+      # 5. Install Python dependencies
+      - name: Install Dependencies
+        run: |
+          pip install --upgrade pip
+          pip install pyspark pytest pytest-cov prefect
+
+      # 6. Lint with flake8 (optional but recommended)
+      - name: Lint with flake8
+        run: |
+          pip install flake8
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+
+      # 7. Run tests with coverage
+      - name: Run Pytest
+        run: |
+          pytest tests/ -v --cov=. --cov-report=xml --cov-report=term-missing
+
+      # 8. Upload coverage report (optional)
+      - name: Upload Coverage to Codecov
+        uses: codecov/codecov-action@v3
+        with:
+          files: ./coverage.xml
+        continue-on-error: true   # Don't fail if Codecov token not set
